@@ -1,0 +1,12 @@
+.env
+.venv/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.secrets/*
+!.secrets/
+!.secrets/service-account.sample.json
+*.log
+node_modules/
+dist/

@@ -1,0 +1,1984 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verifiable Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2300175a'/%3E%3Cpath d='M16 42 28 16h8l12 26h-8l-2-5H26l-2 5h-8Zm13-12h6l-3-8-3 8Z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:        #fafafa;
+      --surface:   #ffffff;
+      --surface-2: #f4f4f5;
+      --ink:       #18181b;
+      --ink-2:     #3f3f46;
+      --muted:     #71717a;
+      --border:    #e4e4e7;
+      --accent:    #2563eb;
+      --accent-h:  #1d4ed8;
+      --green:     #16a34a;
+      --red:       #dc2626;
+      --amber:     #d97706;
+      --r:         8px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.06);
+      --shadow:    0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.05);
+      --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    [data-theme="dark"] {
+      --bg:        #09090b;
+      --surface:   #18181b;
+      --surface-2: #27272a;
+      --ink:       #fafafa;
+      --ink-2:     #d4d4d8;
+      --muted:     #71717a;
+      --border:    #3f3f46;
+      --accent:    #3b82f6;
+      --accent-h:  #60a5fa;
+      --green:     #22c55e;
+      --red:       #f87171;
+      --amber:     #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: 52px 1fr;
+      min-height: 100vh;
+      transition: grid-template-columns .18s ease;
+    }
+    .layout.sidebar-collapsed {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-mark {
+      width: 28px; height: 28px;
+      background: #00175a;
+      border-radius: 6px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-mark svg { display: block; }
+    .brand-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -.01em;
+    }
+    .topbar-actions { display: flex; gap: 6px; align-items: center; }
+    .icon-btn {
+      width: 32px; height: 32px;
+      display: grid; place-items: center;
+      border-radius: 6px;
+      color: var(--muted);
+      transition: background .12s, color .12s;
+    }
+    .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      position: sticky;
+      top: 52px;
+      height: calc(100vh - 52px);
+      transition: padding .18s ease, border-color .18s ease;
+    }
+    .sidebar.collapsed {
+      padding: 12px 10px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .sidebar-content {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+      width: 100%;
+    }
+    .sidebar.collapsed .sidebar-content { display: none; }
+    .sidebar-toggle {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background .12s, border-color .12s, color .12s;
+    }
+    .sidebar-toggle:hover {
+      background: var(--surface);
+      border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+      color: var(--accent);
+    }
+    .sidebar.collapsed .sidebar-toggle {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      justify-content: center;
+    }
+    .sidebar.collapsed .sidebar-toggle span { display: none; }
+
+    /* ── Main ── */
+    .main {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* ── Form ── */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .label-row { display: flex; justify-content: space-between; align-items: center; }
+    .char-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    textarea, select, input[type="number"], input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 10px;
+      outline: none;
+      font-size: 13px;
+      transition: border-color .12s, box-shadow .12s;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.5;
+    }
+    textarea:focus, select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 30px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background .12s, border-color .12s, color .12s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      width: 100%;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--r);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-h); border-color: var(--accent-h); }
+    .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--ink); border-color: var(--border); }
+    .toggle-row { display: flex; gap: 4px; }
+    .btn-seg {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .btn-seg.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-seg:hover:not(.active) { background: var(--surface); color: var(--ink); }
+
+    /* ── Sample chips ── */
+    .samples { display: flex; flex-direction: column; gap: 4px; }
+    .sample-chip {
+      text-align: left;
+      padding: 6px 9px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      line-height: 1.35;
+      transition: border-color .12s, background .12s;
+    }
+    .sample-chip:hover { background: var(--surface); border-color: var(--accent); color: var(--accent); }
+
+    /* ── Dataset badge ── */
+    .dataset-badge {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface-2);
+      padding: 10px 12px;
+    }
+    .dataset-badge-name { font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+    .dataset-badge-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+    /* ── Advanced details ── */
+    details summary {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      cursor: pointer; list-style: none; user-select: none;
+      display: flex; align-items: center; gap: 4px;
+    }
+    details summary::-webkit-details-marker { display: none; }
+    details summary::before { content: "▸"; font-size: 9px; }
+    details[open] summary::before { content: "▾"; }
+    details .detail-body { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .card-body { padding: 14px; }
+
+    /* ── Pipeline rail ── */
+    .rail {
+      display: flex;
+      gap: 3px;
+    }
+    .rail-step {
+      flex: 1;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      font-size: 11px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+    .rail-step::before {
+      content: "";
+      position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--border);
+      transition: background .2s;
+    }
+    .rail-step.done::before { background: var(--green); }
+    .rail-step.running::before { background: var(--accent); animation: pulse-bar 1s ease-in-out infinite; }
+    @keyframes pulse-bar { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+    .rail-step.done { border-color: color-mix(in srgb, var(--green) 25%, var(--border)); }
+    .rail-step.running { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+    .rail-name { font-weight: 600; color: var(--ink-2); }
+    .rail-msg {
+      color: var(--muted);
+      margin-top: 2px;
+      font-size: 11px;
+      line-height: 1.3;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .rail-step.done .rail-name { color: var(--green); }
+    .rail-step.running .rail-name { color: var(--accent); }
+
+    .path-detail {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .path-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface-2);
+      padding: 10px;
+      min-width: 0;
+    }
+    .path-card.active {
+      border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+    }
+    .path-card.done {
+      border-color: color-mix(in srgb, var(--green) 22%, var(--border));
+    }
+    .path-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .path-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .path-copy {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .path-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .path-pill {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      padding: 6px 7px;
+      font-size: 11px;
+      color: var(--ink-2);
+      overflow-wrap: anywhere;
+    }
+    .path-pill strong {
+      display: block;
+      color: var(--ink);
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+    .path-table-preview {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .path-table-preview summary {
+      padding: 8px 9px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .path-table-preview summary::-webkit-details-marker { display: none; }
+    .path-table-preview summary::before { content: "▸"; color: var(--muted); font-size: 9px; }
+    .path-table-preview[open] summary::before { content: "▾"; }
+    .path-table-meta {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .path-table-body {
+      border-top: 1px solid var(--border);
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* ── Agent cards ── */
+    .agents-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .agent-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface);
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color .2s;
+    }
+    .agent-card.running { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+    .agent-card.running::after {
+      content: ""; position: absolute; bottom: 0; left: -100%;
+      height: 2px; width: 60%;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+    @keyframes shimmer { from { left: -60%; } to { left: 100%; } }
+    .agent-card.accepted { border-color: color-mix(in srgb, var(--green) 35%, var(--border)); }
+    .agent-card.rejected, .agent-card.failed { border-color: color-mix(in srgb, var(--red) 35%, var(--border)); }
+
+    .agent-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .agent-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .agent-tool { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 1px; }
+    .agent-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .meta-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 8px;
+    }
+    .meta-label { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .meta-val { font-size: 12px; font-weight: 600; margin-top: 1px; font-family: var(--mono); overflow-wrap: anywhere; }
+    .agent-error {
+      background: color-mix(in srgb, var(--red) 6%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--red) 20%, transparent);
+      border-radius: 5px;
+      padding: 7px 9px;
+      font-size: 11px;
+      color: var(--red);
+      line-height: 1.4;
+    }
+    .agent-section {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .agent-section summary {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .agent-section:not([open]) summary { border-bottom: none; }
+    .agent-section-hint {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .copy-icon {
+      width: 24px;
+      height: 24px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: background .12s, border-color .12s, color .12s;
+    }
+    .copy-icon:hover {
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+      border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+      color: var(--accent);
+    }
+    .copy-block {
+      width: 100%;
+      display: block;
+      text-align: left;
+      border: none;
+      border-radius: 0;
+      background: #0d1117;
+      color: #c9d1d9;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: normal;
+      max-height: 210px;
+      overflow: auto;
+      cursor: text;
+    }
+    .copy-block:hover {
+      color: #fff;
+    }
+    .agent-placeholder {
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+      background: var(--surface-2);
+    }
+    .agent-output {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mini-table {
+      width: 100%;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--surface);
+      max-height: 320px;
+    }
+    .agent-output .mini-table { max-height: 380px; }
+    .mini-table table {
+      width: max-content;
+      min-width: 100%;
+      font-size: 11px;
+    }
+    .mini-table th, .mini-table td { padding: 6px 8px; }
+    .mini-note {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .hljs-keyword, .hljs-built_in, .hljs-selector-tag { color: #ff7b72; }
+    .hljs-string, .hljs-title.class_ { color: #a5d6ff; }
+    .hljs-number, .hljs-literal { color: #79c0ff; }
+    .hljs-comment { color: #8b949e; font-style: italic; }
+    .hljs-title.function_, .hljs-params { color: #d2a8ff; }
+    .hljs-attr, .hljs-variable { color: #ffa657; }
+    .hljs-operator, .hljs-punctuation { color: #c9d1d9; }
+
+    /* ── Status badges ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+    .badge-default { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+    .badge-running { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+    .badge-accepted { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); border-color: color-mix(in srgb, var(--green) 25%, transparent); }
+    .badge-rejected, .badge-failed { background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); border-color: color-mix(in srgb, var(--red) 25%, transparent); }
+    .badge-ok { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); border-color: color-mix(in srgb, var(--green) 25%, transparent); }
+
+    /* ── Answer ── */
+    .answer-prose {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink-2);
+    }
+    .answer-prose p + p { margin-top: 10px; }
+    .answer-prose strong { color: var(--ink); font-weight: 600; }
+    .answer-prose ul { padding-left: 18px; margin-top: 8px; }
+    .answer-prose li { margin-top: 4px; }
+    .answer-prose h1,.answer-prose h2,.answer-prose h3 { color: var(--ink); margin-top: 14px; margin-bottom: 6px; font-size: 14px; }
+    .answer-prose code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+    /* ── Verdict box ── */
+    .verdict-box {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .verdict-box.all_agree { background: color-mix(in srgb, var(--green) 5%, var(--surface)); border-color: color-mix(in srgb, var(--green) 25%, var(--border)); }
+    .verdict-box.two_of_three_agree { background: color-mix(in srgb, var(--amber) 5%, var(--surface)); border-color: color-mix(in srgb, var(--amber) 25%, var(--border)); }
+    .verdict-box.no_consensus { background: color-mix(in srgb, var(--red) 5%, var(--surface)); border-color: color-mix(in srgb, var(--red) 25%, var(--border)); }
+    .verdict-label { font-size: 13px; font-weight: 600; text-transform: capitalize; color: var(--ink); }
+    .verdict-detail { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+    /* ── Visualizations ── */
+    .viz-stack { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .viz-wrap { border: 1px solid var(--border); border-radius: var(--r); padding: 12px; }
+    .viz-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .viz-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .viz-subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .viz-canvas { width: 100%; min-height: 280px; overflow: hidden; }
+    .viz-reason { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4; font-style: italic; }
+
+    /* ── Metric tiles ── */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+    .metric-tile {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--surface);
+      padding: 12px;
+    }
+    .metric-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 4px; }
+    .metric-val { font-size: 20px; font-weight: 700; color: var(--accent); font-family: var(--mono); }
+
+    /* ── Data table ── */
+    .table-scroll {
+      overflow: auto;
+      max-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 11px;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky; top: 0; z-index: 1;
+      background: var(--surface-2);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    td.num { text-align: left; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface-2); }
+
+    /* ── Proof ── */
+    .proof-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .proof-tile {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      padding: 9px 10px;
+    }
+    .proof-key { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+    .proof-val { font-size: 12px; font-weight: 600; font-family: var(--mono); overflow-wrap: anywhere; color: var(--ink); }
+
+    /* ── Steps ── */
+    .steps { list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: s; }
+    .steps li {
+      display: grid; grid-template-columns: 22px 1fr; gap: 8px;
+      align-items: start; font-size: 12px; line-height: 1.5; color: var(--muted);
+      counter-increment: s;
+    }
+    .steps li::before {
+      content: counter(s);
+      display: grid; place-items: center;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px; font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    pre {
+      max-height: 280px; overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: #0d1117; color: #c9d1d9;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* ── Section divider ── */
+    .section-divider {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .08em; text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .section-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Empty / error ── */
+    .empty {
+      border: 1px dashed var(--border);
+      border-radius: var(--r);
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      line-height: 1.55;
+    }
+    .empty-icon { font-size: 24px; margin-bottom: 8px; opacity: .5; }
+    .empty strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 14px; }
+    .help-text {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+    .error-banner {
+      background: color-mix(in srgb, var(--red) 6%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--red) 22%, transparent);
+      border-radius: var(--r);
+      padding: 12px 14px;
+      color: var(--red);
+      font-size: 13px;
+    }
+
+    /* ── Tooltip ── */
+    .tip {
+      position: fixed; z-index: 100; pointer-events: none;
+      max-width: 260px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      color: var(--ink);
+      padding: 7px 10px;
+      font-size: 11px;
+      line-height: 1.5;
+      opacity: 0;
+      transform: translate(-50%, calc(-100% - 10px));
+      transition: opacity .1s ease;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 120;
+      transform: translateX(-50%);
+      border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ── Streaming cursor ── */
+    .stream-cursor::after {
+      content: "▊";
+      animation: blink .7s step-end infinite;
+      color: var(--accent);
+      margin-left: 1px;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* ── Fade-in ── */
+    .fade { animation: fadeUp .3s ease both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Responsive ── */
+    @media (max-width: 860px) {
+      .layout, .layout.sidebar-collapsed { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar.collapsed { padding: 10px 16px; align-items: stretch; }
+      .sidebar.collapsed .sidebar-toggle { width: 100%; height: auto; padding: 7px 10px; justify-content: center; }
+      .agents-grid { grid-template-columns: 1fr; }
+      .rail { flex-wrap: wrap; }
+      .rail-step { min-width: calc(50% - 4px); }
+      .proof-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .rail-step { min-width: 100%; }
+      .proof-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "d3":        "https://cdn.jsdelivr.net/npm/d3@7/+esm",
+        "dompurify": "https://cdn.jsdelivr.net/npm/dompurify@3/+esm",
+        "highlight.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/es/highlight.min.js",
+        "highlight.js/sql": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/es/languages/sql.min.js",
+        "highlight.js/python": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/es/languages/python.min.js",
+        "lit-html":  "https://cdn.jsdelivr.net/npm/lit-html@3/+esm",
+        "lit-html/": "https://cdn.jsdelivr.net/npm/lit-html@3/",
+        "marked":    "https://cdn.jsdelivr.net/npm/marked@17/+esm"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="tip" class="tip"></div>
+
+  <script type="module">
+    // @ts-check
+    import * as d3 from "d3";
+    import DOMPurify from "dompurify";
+    import hljs from "highlight.js";
+    import pythonLang from "highlight.js/python";
+    import sqlLang from "highlight.js/sql";
+    import { html, render, nothing } from "lit-html";
+    import { unsafeHTML } from "lit-html/directives/unsafe-html.js";
+    import { marked } from "marked";
+
+    /* ── Marked config ── */
+    marked.setOptions({ breaks: true, gfm: true });
+    hljs.registerLanguage("sql", sqlLang);
+    hljs.registerLanguage("python", pythonLang);
+
+    /* ── Constants ── */
+    const AGENTS = [
+      { id: "sql_agent",      name: "SQL Analyst",        brief: "Writes a single SQL query to answer your question directly." },
+      { id: "python_agent_a", name: "Python Cross-Check",  brief: "Runs a SQL query then re-applies the logic in Python to verify the result." },
+      { id: "python_agent_b", name: "Stress-Test Analyst", brief: "Uses a different query approach to catch subtle filter or ordering mistakes." },
+    ];
+    const PHASES = [
+      ["schema",     "Data access",     "Approved BigQuery fields loaded."],
+      ["task",       "Interpret",       "Question translated into checks."],
+      ["agents",     "Agent checks",    "Independent SQL and Python approaches."],
+      ["comparison", "Consensus",       "Comparing returned rows."],
+      ["result",     "Verified answer", "Accepted result ready."],
+    ];
+
+    /* ── State ── */
+    const state = {
+      health: null,
+      schema: null,
+      theme: localStorage.getItem("theme") || "light",
+      sidebarCollapsed: localStorage.getItem("sidebarCollapsed") === "true",
+      question: "Which product categories generated the most completed-sales revenue?",
+      model: "",
+      mode: "live",
+      maxRows: 500,
+      maxBytesBilled: "1000000000",
+      loading: false,
+      clearing: false,
+      events: [],
+      agents: Object.fromEntries(AGENTS.map((a) => [a.id, { ...a, status: "pending" }])),
+      task: null,
+      comparison: null,
+      result: null,
+      error: "",
+      toast: "",
+      streamingAnswer: "",
+    };
+
+    const app = document.querySelector("#app");
+    const tip = document.querySelector("#tip");
+    document.documentElement.dataset.theme = state.theme;
+
+    const nf  = new Intl.NumberFormat("en-US");
+    const mf  = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const pf  = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 2 });
+
+    /* ── Helpers ── */
+    const md      = (t) => unsafeHTML(DOMPurify.sanitize(marked.parse(t || "")));
+    const update  = (p = {}) => { Object.assign(state, p); renderApp(); };
+    const renderApp = () => { render(tpl(), app); queueMicrotask(drawVizualizations); };
+
+    /* ═══════════════════════════════════════════
+       TEMPLATE
+    ══════════════════════════════════════════════ */
+
+    function tpl() {
+      return html`
+        <div class=${`layout ${state.sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+          ${tplTopBar()}
+          ${tplSidebar()}
+          <main class="main">
+            ${state.error ? html`<div class="error-banner fade">${state.error}</div>` : nothing}
+            ${state.clearing ? tplStarting() : html`
+              ${tplRail()}
+              ${tplAgents()}
+              ${state.result || state.loading ? tplResult() : tplEmpty()}
+            `}
+          </main>
+        </div>
+        ${state.toast ? html`<div class="toast fade">${state.toast}</div>` : nothing}
+      `;
+    }
+
+    /* ── Top bar ── */
+    function tplTopBar() {
+      return html`
+        <header class="topbar">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 64 64" fill="none">
+                <path d="M16 42 28 16h8l12 26h-8l-2-5H26l-2 5h-8Zm13-12h6l-3-8-3 8Z" fill="#fff"/>
+              </svg>
+            </div>
+            <span class="brand-name">Verifiable Intelligence</span>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn" style="font-size:12px" @click=${loadSchema} title="Reload schema">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              Schema
+            </button>
+            <button class="icon-btn" @click=${toggleTheme} title="Toggle theme" aria-label="Toggle theme">
+              ${state.theme === "dark"
+                ? html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`
+                : html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`}
+            </button>
+          </div>
+        </header>
+      `;
+    }
+
+    /* ── Sidebar ── */
+    function tplSidebar() {
+      return html`
+        <aside class=${`sidebar ${state.sidebarCollapsed ? "collapsed" : ""}`}>
+          <button
+            class="sidebar-toggle"
+            title=${state.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label=${state.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded=${String(!state.sidebarCollapsed)}
+            @click=${toggleSidebar}
+          >
+            ${state.sidebarCollapsed
+              ? html`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>`
+              : html`<span>Controls</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>`}
+          </button>
+
+          <div class="sidebar-content">
+          <div class="field">
+            <div class="label label-row">
+              <span>Question</span>
+              <span class="char-count">${state.question.length}/4000</span>
+            </div>
+            <textarea
+              .value=${state.question}
+              maxlength="4000"
+              spellcheck="true"
+              placeholder="e.g. Which categories made the most completed-sales revenue?"
+              @input=${(e) => update({ question: e.target.value })}
+            ></textarea>
+          </div>
+
+          <button class="btn-primary" ?disabled=${state.loading} @click=${runVerification}>
+            ${state.loading
+              ? html`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg> Running…`
+              : html`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 14 0M13 6l6 6-6 6"/></svg> Run verified answer`}
+          </button>
+
+          <div class="field">
+            <span class="label">Samples</span>
+            <div class="samples">
+              ${(state.health?.sampleQuestions || []).slice(0, 5).map((q) => html`
+                <button class="sample-chip" @click=${() => update({ question: q })}>${q}</button>
+              `)}
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label">Mode</span>
+            <div class="toggle-row" role="group" aria-label="Verification mode">
+              <button
+                class=${`btn-seg ${state.mode === "live" ? "active" : ""}`}
+                aria-pressed=${String(state.mode === "live")}
+                ?disabled=${state.loading}
+                @click=${() => update({ mode: "live" })}
+              >Live agents</button>
+              <button
+                class=${`btn-seg ${state.mode === "controlled" ? "active" : ""}`}
+                aria-pressed=${String(state.mode === "controlled")}
+                ?disabled=${state.loading}
+                @click=${() => update({ mode: "controlled" })}
+              >Guided check</button>
+            </div>
+            <div class="help-text">Live asks three local Codex agents to solve independently. Guided check replays a known correction path when you need a reliable walkthrough.</div>
+          </div>
+
+          <div class="field">
+            <span class="label">Model</span>
+            <select .value=${state.model || state.health?.defaultModel || ""}
+              @change=${(e) => update({ model: e.target.value })}>
+              ${orderedModels().map((m) => html`
+                <option value=${m} ?selected=${m === (state.model || state.health?.defaultModel)}>
+                  ${m}
+                </option>
+              `)}
+            </select>
+            <div class="help-text">The default is the server-tested model for this proxy.</div>
+          </div>
+
+          <details>
+            <summary>Advanced options</summary>
+            <div class="detail-body">
+              <div class="field">
+                <span class="label">Max rows</span>
+                <input type="number" min="1" max="5000"
+                  .value=${String(state.maxRows)}
+                  @input=${(e) => update({ maxRows: Number(e.target.value || 500) })} />
+                <div class="help-text">Caps what is sent back to the browser and Python checks.</div>
+              </div>
+              <div class="field">
+                <span class="label">Max bytes billed</span>
+                <input type="text" inputmode="numeric"
+                  .value=${state.maxBytesBilled}
+                  @input=${(e) => update({ maxBytesBilled: e.target.value })} />
+                <div class="help-text">BigQuery refuses the query if it would scan beyond this limit.</div>
+              </div>
+            </div>
+          </details>
+
+          ${state.health ? html`
+            <div class="dataset-badge">
+              <div class="dataset-badge-name">${state.health.datasetName}</div>
+              <div class="dataset-badge-desc">${state.health.datasetSummary}</div>
+            </div>
+          ` : html`<div class="dataset-badge"><div class="dataset-badge-desc">Loading…</div></div>`}
+
+          </div>
+        </aside>
+      `;
+    }
+
+    /* ── Pipeline rail ── */
+    function tplRail() {
+      const latest = Object.fromEntries(state.events.map((e) => [e.phase, e]));
+      const activePh = state.loading ? state.events.at(-1)?.phase : "";
+      return html`
+        <div class="card fade">
+          <div class="card-header">
+            <span class="card-title">Verification path</span>
+            ${state.result ? html`<span class="badge badge-ok">Verified</span>` :
+              state.loading ? html`<span class="badge badge-running">Running</span>` : nothing}
+          </div>
+          <div class="card-body" style="padding:10px 12px">
+            <div class="rail">
+              ${PHASES.map(([id, name, defaultMsg]) => {
+                const ev = latest[id];
+                const done = !!ev || (state.result && id !== "result");
+                const cls = id === activePh ? "running" : done ? "done" : "";
+                return html`
+                  <div class=${`rail-step ${cls}`}>
+                    <div class="rail-name">${name}</div>
+                    <div class="rail-msg">${phaseMessage(id, ev, defaultMsg)}</div>
+                  </div>
+                `;
+              })}
+            </div>
+            ${tplVerbosePath(activePh, latest)}
+          </div>
+        </div>
+      `;
+    }
+
+    function tplVerbosePath(activePh, latest) {
+      const schemaTables = state.schema?.tables || [];
+      return html`
+        <div class="path-detail" aria-label="Verbose verification path">
+          <div class=${`path-card ${pathClass("schema", activePh, latest)}`}>
+            <div class="path-kicker">1. Data access</div>
+            <div class="path-title">The system loads only approved BigQuery resources.</div>
+            <div class="path-copy">
+              The agents do not browse your whole warehouse. They receive this approved data contract and nothing else.
+            </div>
+            <div class="path-list">
+              ${schemaTables.length ? schemaTables.map((t) => tplSchemaTablePreview(t)) : html`
+                <div class="path-pill">Schema and sample row previews appear after loading.</div>
+              `}
+            </div>
+          </div>
+          <div class=${`path-card ${pathClass("task", activePh, latest)}`}>
+            <div class="path-kicker">2. Interpretation</div>
+            <div class="path-title">The question becomes a simple checklist.</div>
+            ${state.task ? html`
+              <div class="path-copy">${state.task.objective}</div>
+              <div class="path-list">
+                ${state.task.filters?.length ? html`<div class="path-pill"><strong>Filters</strong>${state.task.filters.join("; ")}</div>` : nothing}
+                ${state.task.ranking ? html`<div class="path-pill"><strong>Ranking</strong>${state.task.ranking}</div>` : nothing}
+                <div class="path-pill"><strong>Expected output</strong>${state.task.expectedOutput}</div>
+              </div>
+            ` : html`<div class="path-copy">Waiting for the planner to explain what the question means.</div>`}
+          </div>
+          <div class=${`path-card ${pathClass("agents", activePh, latest)}`}>
+            <div class="path-kicker">3. Independent checks</div>
+            <div class="path-title">Three agents propose SQL or SQL plus Python.</div>
+            <div class="path-copy">
+              The backend validates every query, runs BigQuery safely, then compares the returned rows.
+            </div>
+            <div class="path-list">
+              ${AGENTS.map((meta) => {
+                const a = state.agents[meta.id] || meta;
+                return html`<div class="path-pill"><strong>${a.name}</strong>${statusLabel(a.status || "pending")}${a.rowCount ? ` · ${a.rowCount} rows` : ""}</div>`;
+              })}
+            </div>
+          </div>
+          <div class=${`path-card ${pathClass("comparison", activePh, latest)}`}>
+            <div class="path-kicker">4. Consensus</div>
+            <div class="path-title">The row outputs are compared like fingerprints.</div>
+            ${state.comparison ? html`
+              <div class="path-copy">${state.comparison.correction}</div>
+              <div class="path-list">
+                <div class="path-pill"><strong>Accepted</strong>${state.comparison.agreements?.join(", ") || "Manual review"}</div>
+                <div class="path-pill"><strong>Flagged</strong>${state.comparison.disagreements?.join(", ") || "None"}</div>
+              </div>
+            ` : html`<div class="path-copy">Waiting until the agents have executable outputs.</div>`}
+          </div>
+          <div class=${`path-card ${pathClass("result", activePh, latest)}`}>
+            <div class="path-kicker">5. Verified answer</div>
+            <div class="path-title">The page renders rows from BigQuery, not invented prose.</div>
+            ${state.result ? html`
+              <div class="path-copy">
+                ${state.result.rows.length} rows returned. Checksum ${shortHash(state.result.proof.resultChecksum)}.
+              </div>
+              <div class="path-list">
+                ${tplMiniRows(state.result.rows, state.result.schema, 4)}
+              </div>
+            ` : html`<div class="path-copy">The final answer will include rows, proof, and manual verification steps.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function tplSchemaTablePreview(table) {
+      return html`
+        <details class="path-table-preview">
+          <summary>
+            <span>${table.project}.${table.dataset}.${table.table}</span>
+            <span class="path-table-meta">${table.sampleRows?.length || 0} sample rows</span>
+          </summary>
+          <div class="path-table-body">
+            <div class="path-copy">
+              ${table.description || "Approved BigQuery resource."}
+            </div>
+            <div class="path-pill">
+              <strong>Fields</strong>
+              ${table.columns.slice(0, 10).map((c) => `${c.name} (${c.type})`).join(", ")}${table.columns.length > 10 ? ", ..." : ""}
+            </div>
+            ${table.sampleRows?.length
+              ? tplMiniRows(table.sampleRows, table.columns, 6)
+              : html`<div class="mini-note">No sample rows available for this table preview.</div>`}
+          </div>
+        </details>
+      `;
+    }
+
+    function pathClass(id, activePh, latest) {
+      if (id === activePh) return "active";
+      if (latest[id] || (state.result && id !== "result")) return "done";
+      return "";
+    }
+
+    /* ── Agents ── */
+    function tplAgents() {
+      return html`
+        <div class="card fade">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Agents</span>
+            </div>
+            <span class="badge badge-default">${modeLabel(state.mode)}</span>
+          </div>
+          <div class="card-body">
+            <div class="agents-grid">
+              ${AGENTS.map((meta) => tplAgentCard(state.agents[meta.id] || meta))}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function tplAgentCard(agent) {
+      const status = agent.status || "pending";
+      return html`
+        <div class=${`agent-card ${status}`}>
+          <div class="agent-top">
+            <div>
+              <div class="agent-name">${agent.name}</div>
+              ${agent.tool ? html`<div class="agent-tool">${agent.tool}</div>` : nothing}
+            </div>
+            <span class=${`badge badge-${status}`}>${statusLabel(status)}</span>
+          </div>
+          ${(agent.mistake || agent.error)
+            ? html`<div class="agent-error">${agent.mistake || agent.error}</div>` : nothing}
+          ${agent.sql ? tplCopySection("SQL query", agent.sql, "sql") : html`
+            <div class="agent-placeholder">
+              ${status === "running"
+                ? "Solving now. The SQL will appear here as soon as this agent proposes it."
+                : "Waiting for this agent to propose a query."}
+            </div>
+          `}
+          ${agent.code ? tplCopySection("Python check", agent.code, "python") : nothing}
+          ${tplAgentOutput(agent)}
+          <div class="agent-meta">
+            <div class="meta-tile">
+              <div class="meta-label">Rows</div>
+              <div class="meta-val">${agent.rowCount ?? "—"}</div>
+            </div>
+            <div class="meta-tile">
+              <div class="meta-label">Signature</div>
+              <div class="meta-val">${shortHash(agent.comparisonSignature || agent.checksum)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function tplCopySection(title, text, language = "plaintext") {
+      const rendered = renderCode(text, language);
+      return html`
+        <details class="agent-section" open>
+          <summary>
+            <span>${title}</span>
+            <button
+              class="copy-icon"
+              title=${`Copy ${title}`}
+              aria-label=${`Copy ${title}`}
+              @click=${(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                copyText(text, title);
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect width="14" height="14" x="8" y="8" rx="2"/>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+              </svg>
+            </button>
+          </summary>
+          <pre class="copy-block">${unsafeHTML(rendered)}</pre>
+        </details>
+      `;
+    }
+
+    function tplAgentOutput(agent) {
+      const rows = agent.rows || [];
+      const schema = agent.schema || agent.result_schema || [];
+      return html`
+        <details class="agent-section" open>
+          <summary>
+            <span>Output</span>
+            <span class="agent-section-hint">${rows.length ? `${rows.length} returned rows` : statusLabel(agent.status || "pending")}</span>
+          </summary>
+          <div class="agent-output">
+            ${rows.length
+              ? html`
+                  <div class="mini-note">All rows this agent produced after backend validation and execution.</div>
+                  ${tplMiniRows(rows, schema)}
+                `
+              : html`<div class="mini-note">${agent.error || agent.mistake || "No executable output yet."}</div>`}
+          </div>
+        </details>
+      `;
+    }
+
+    /* ── Empty state ── */
+    function tplEmpty() {
+      return html`
+        <div class="empty fade">
+          <div class="empty-icon">◈</div>
+          <strong>No result yet</strong>
+          Ask anything about retail purchase data — revenue, categories, brands, order status, or monthly trends — and click <em>Run verified answer</em>.
+        </div>
+      `;
+    }
+
+    function tplStarting() {
+      return html`
+        <div class="empty fade">
+          <strong>Starting new verification</strong>
+        </div>
+      `;
+    }
+
+    /* ── Result section ── */
+    function tplResult() {
+      if (!state.result && !state.streamingAnswer) return nothing;
+      const r = state.result;
+
+      return html`
+
+        <!-- Answer card -->
+        <div class="card fade">
+          <div class="card-header">
+            <div>
+              <span class="card-title">Answer</span>
+              <div class="card-sub">Based on the actual rows returned from BigQuery</div>
+            </div>
+            ${r ? html`<span class="badge badge-accepted">${r.comparison.verdict.replaceAll("_", " ")}</span>` : nothing}
+          </div>
+          <div class="card-body">
+            ${r ? html`
+              <div class=${`verdict-box ${r.comparison.verdict}`}>
+                <div class="verdict-label">${r.comparison.verdict.replaceAll("_", " ")}</div>
+                <div class="verdict-detail">${r.comparison.correction}</div>
+              </div>
+            ` : nothing}
+            <div class="answer-prose ${state.loading && !r ? "stream-cursor" : ""}">
+              ${md(r?.answer || state.streamingAnswer || "")}
+            </div>
+            ${r?.visualizations?.length ? html`
+              <div class="viz-stack">
+                ${r.visualizations.map((v, i) => tplVizCard(v, i))}
+              </div>
+            ` : nothing}
+          </div>
+        </div>
+
+        ${r ? html`
+          <!-- Rows -->
+          <div class="card fade">
+            <div class="card-header">
+              <span class="card-title">Data returned from BigQuery</span>
+              <span class="card-sub">${r.rows.length} rows from BigQuery</span>
+            </div>
+            <div class="card-body" style="padding:0">
+              ${tplTable(r.rows, r.schema)}
+            </div>
+          </div>
+
+          <!-- Proof -->
+          <div class="card fade">
+            <div class="card-header">
+              <span class="card-title">Why this is trustworthy</span>
+              <span class="card-sub">Reproduce this result yourself</span>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+              ${tplProof(r.proof)}
+              ${tplSteps(r.manualVerification)}
+            </div>
+          </div>
+        ` : nothing}
+      `;
+    }
+
+    function tplVizCard(viz, index) {
+      return html`
+        <div class="viz-wrap">
+          <div class="viz-header">
+            <div>
+              <div class="viz-title">${viz.title}</div>
+              ${viz.subtitle ? html`<div class="viz-subtitle">${viz.subtitle}</div>` : nothing}
+            </div>
+            <span class="badge badge-default">${viz.type}</span>
+          </div>
+          <div class="viz-canvas" data-viz-index=${index}></div>
+          <div class="viz-reason">${viz.reason}</div>
+        </div>
+      `;
+    }
+
+    function tplProof(proof) {
+      if (!proof) return html`<div class="empty">Proof appears after query execution.</div>`;
+      return html`
+        <div>
+          <div class="section-divider">BigQuery evidence</div>
+          <div class="proof-grid">
+            <div class="proof-tile">
+              <div class="proof-key">Job ID</div>
+              <div class="proof-val"><a href=${proof.jobConsoleUrl} target="_blank" rel="noreferrer">${proof.bigQueryJobId}</a></div>
+            </div>
+            <div class="proof-tile">
+              <div class="proof-key">Checksum</div>
+              <div class="proof-val" title="Row fingerprint">${shortHash(proof.resultChecksum)}</div>
+            </div>
+            <div class="proof-tile">
+              <div class="proof-key">Bytes scanned</div>
+              <div class="proof-val">${formatBytes(proof.dryRunBytes)}</div>
+            </div>
+            <div class="proof-tile">
+              <div class="proof-key">Cache hit</div>
+              <div class="proof-val">${proof.cacheHit ? "Yes" : "No"}</div>
+            </div>
+            <div class="proof-tile">
+              <div class="proof-key">Elapsed</div>
+              <div class="proof-val">${proof.elapsedSeconds != null ? `${proof.elapsedSeconds.toFixed(1)}s` : "—"}</div>
+            </div>
+            <div class="proof-tile">
+              <div class="proof-key">Rows</div>
+              <div class="proof-val">${proof.rowCount}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function tplSteps(steps) {
+      if (!steps?.length) return html`<div class="empty">Verification steps appear with the answer.</div>`;
+      return html`
+        <div>
+          <div class="section-divider">How to verify yourself</div>
+          <ol class="steps">
+            ${steps.map((s) => html`<li>${s}</li>`)}
+          </ol>
+        </div>
+      `;
+    }
+
+    function tplTable(rows, schema = []) {
+      if (!rows?.length) return html`<div class="empty" style="margin:14px">No rows returned.</div>`;
+      const cols = schema.length ? schema.map((c) => c.name) : Object.keys(rows[0]);
+      return html`
+        <div class="table-scroll">
+          <table>
+            <thead><tr>${cols.map((c) => html`<th>${c}</th>`)}</tr></thead>
+            <tbody>
+              ${rows.map((row) => html`
+                <tr>${cols.map((c) => html`<td class=${isNum(row[c]) ? "num" : ""}>${fmtVal(row[c])}</td>`)}</tr>
+              `)}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function tplMiniRows(rows, schema = [], maxCols = Infinity) {
+      if (!rows?.length) return html`<div class="mini-note">No rows available yet.</div>`;
+      const allCols = schema.length ? schema.map((c) => c.name) : Object.keys(rows[0]);
+      const cols = Number.isFinite(maxCols) ? allCols.slice(0, maxCols) : allCols;
+      return html`
+        <div class="mini-table">
+          <table>
+            <thead><tr>${cols.map((c) => html`<th>${c}</th>`)}</tr></thead>
+            <tbody>
+              ${rows.map((row) => html`
+                <tr>${cols.map((c) => html`<td class=${isNum(row[c]) ? "num" : ""}>${fmtVal(row[c])}</td>`)}</tr>
+              `)}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* ═══════════════════════════════════════════
+       NETWORK / SSE
+    ══════════════════════════════════════════════ */
+
+    async function runVerification() {
+      if (!state.question.trim()) { update({ error: "Please enter a question." }); return; }
+      update({
+        loading: true, clearing: true, error: "", events: [], task: null,
+        comparison: null, result: null, streamingAnswer: "",
+        agents: Object.fromEntries(AGENTS.map((a) => [a.id, { ...a, status: "pending" }])),
+      });
+      await new Promise(requestAnimationFrame);
+      try {
+        const resp = await fetch("/api/verify/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: state.question.trim(),
+            model: state.model || state.health?.defaultModel,
+            mode: state.mode,
+            maxRows: state.maxRows,
+            maxBytesBilled: state.maxBytesBilled,
+          }),
+        });
+        if (!resp.ok || !resp.body) throw new Error(await resp.text());
+        await parseSSE(resp.body, handleSSE);
+      } catch (e) {
+        update({ loading: false, clearing: false, error: cleanError(e) });
+      }
+    }
+
+    async function parseSSE(body, handler) {
+      const reader = body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let b = buf.indexOf("\n\n");
+        while (b >= 0) { parseFrame(buf.slice(0, b), handler); buf = buf.slice(b + 2); b = buf.indexOf("\n\n"); }
+      }
+      if (buf.trim()) parseFrame(buf, handler);
+    }
+
+    function parseFrame(frame, handler) {
+      const lines = frame.split(/\r?\n/);
+      let event = "message";
+      const data = [];
+      for (const l of lines) {
+        if (l.startsWith("event:")) event = l.slice(6).trim();
+        if (l.startsWith("data:"))  data.push(l.slice(5).trim());
+      }
+      if (data.length) handler(event, JSON.parse(data.join("\n")));
+    }
+
+    function handleSSE(event, data) {
+      if (event === "stage") {
+        update({ clearing: false, events: [...state.events.filter((e) => e.phase !== data.phase), data], task: data.task || state.task });
+        return;
+      }
+      if (event === "agent") {
+        const incoming = data.candidate || data;
+        const cur = state.agents[data.id] || {};
+        const status = data.status || incoming.status || cur.status;
+        const name = incoming.name || cur.name || data.id;
+        update({
+          clearing: false,
+          agents: { ...state.agents, [data.id]: { ...cur, ...incoming, status } },
+          events: [
+            ...state.events.filter((e) => e.phase !== "agents"),
+            { phase: "agents", message: `${name}: ${statusLabel(status)}`, state: "running" },
+          ],
+        });
+        return;
+      }
+      if (event === "execution") {
+        const a = data.agent;
+        update({
+          clearing: false,
+          agents: { ...state.agents, [a.id]: { ...state.agents[a.id], ...a } },
+          events: [
+            ...state.events.filter((e) => e.phase !== "agents"),
+            { phase: "agents", message: `${a.name}: ${statusLabel(a.status)} · ${a.rowCount} rows`, state: "running" },
+          ],
+        });
+        return;
+      }
+      if (event === "comparison") {
+        update({
+          clearing: false,
+          comparison: data,
+          events: [...state.events.filter((e) => e.phase !== "comparison"),
+            { phase: "comparison", title: "Consensus", message: data.correction, state: "done" }],
+        });
+        return;
+      }
+      if (event === "result") {
+        update({
+          loading: false, clearing: false, result: data, streamingAnswer: "",
+          task: data.task, comparison: data.comparison,
+          agents: Object.fromEntries(data.agents.map((a) => [a.id, a])),
+          events: [...state.events.filter((e) => e.phase !== "result"),
+            { phase: "result", message: `${data.rows.length} rows · checksum ${shortHash(data.proof.resultChecksum)}`, state: "done" }],
+        });
+        return;
+      }
+      if (event === "error") update({ loading: false, clearing: false, error: data.message || "Verification failed." });
+    }
+
+    async function loadHealth() {
+      const resp = await fetch("/api/health", { cache: "no-store" });
+      const h = await resp.json();
+      const allowed = h.allowedModels || [];
+      const nextModel = allowed.includes(state.model) ? state.model : h.defaultModel;
+      update({ health: h, model: nextModel });
+    }
+
+    async function loadSchema() {
+      try {
+        const resp = await fetch("/api/schema", { cache: "no-store" });
+        if (!resp.ok) throw new Error(await resp.text());
+        const schema = await resp.json();
+        update({ error: "", schema });
+        return schema;
+      } catch (e) {
+        update({ error: `Schema reload failed: ${cleanError(e)}` });
+        return null;
+      }
+    }
+
+    function toggleSidebar() {
+      const collapsed = !state.sidebarCollapsed;
+      localStorage.setItem("sidebarCollapsed", String(collapsed));
+      update({ sidebarCollapsed: collapsed });
+    }
+
+    function toggleTheme() {
+      const t = state.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("theme", t);
+      document.documentElement.dataset.theme = t;
+      update({ theme: t });
+    }
+
+    async function copyText(text, label = "Text") {
+      try {
+        await navigator.clipboard.writeText(text || "");
+        update({ toast: `${label} copied` });
+      } catch {
+        update({ toast: "Copy failed. Select the text manually." });
+      }
+      window.clearTimeout(window.__copyToast);
+      window.__copyToast = window.setTimeout(() => {
+        if (state.toast) update({ toast: "" });
+      }, 1400);
+    }
+
+    /* ═══════════════════════════════════════════
+       D3 VISUALIZATIONS
+    ══════════════════════════════════════════════ */
+
+    function drawVizualizations() {
+      if (!state.result) return;
+      document.querySelectorAll(".viz-canvas").forEach((el) => {
+        const i = Number(el.dataset.vizIndex);
+        const spec = state.result.visualizations[i];
+        const key = `${state.result.runId}:${i}:${spec?.type}`;
+        if (el.dataset.drawKey !== key || !el.childElementCount) {
+          el.replaceChildren();
+          el.dataset.drawKey = key;
+          drawViz(el, spec, state.result.rows, state.result.schema || []);
+        }
+      });
+    }
+
+    function drawViz(host, spec, rows, schema) {
+      host.replaceChildren();
+      if (!rows?.length) { host.append(emptyDiv("No rows to visualize.")); return; }
+      if (spec.type === "metric")                          return drawMetric(host, rows, spec);
+      if (spec.type === "table" || spec.type === "none")   return drawTableDiv(host, rows);
+      if (spec.type === "histogram")                       return drawHistogram(host, rows, spec);
+      if (spec.type === "heatmap")                         return drawHeatmap(host, rows, spec);
+      if (["scatter","bubble"].includes(spec.type))        return drawScatter(host, rows, spec);
+      if (["line","area"].includes(spec.type))             return drawLine(host, rows, spec);
+      return drawRanked(host, rows, spec);
+    }
+
+    function drawMetric(host, rows, spec) {
+      const row = rows[0];
+      const cols = spec.value ? [spec.value] : Object.keys(row).filter((k) => isNum(row[k]));
+      const wrap = d3.select(host).append("div").attr("class","metric-grid");
+      cols.forEach((c) => {
+        const tile = wrap.append("div").attr("class","metric-tile");
+        tile.append("span").attr("class","metric-label").text(labelize(c));
+        tile.append("div").attr("class","metric-val").text(smartFmt(c, row[c]));
+      });
+    }
+
+    function drawTableDiv(host, rows) {
+      const cols = Object.keys(rows[0]).slice(0, 8);
+      const wrap = d3.select(host).append("div").attr("class","table-scroll").style("max-height","260px");
+      const t = wrap.append("table");
+      t.append("thead").append("tr").selectAll("th").data(cols).join("th").text((d) => d);
+      t.append("tbody").selectAll("tr").data(rows.slice(0,12)).join("tr")
+        .selectAll("td").data((row) => cols.map((c) => ({ c, v: row[c] }))).join("td")
+        .attr("class",(d) => isNum(d.v) ? "num" : "").text((d) => fmtVal(d.v));
+    }
+
+    function drawRanked(host, rows, spec) {
+      const xKey = spec.x || Object.keys(rows[0])[0];
+      const yKey = spec.y || inferNum(rows);
+      if (!xKey || !yKey) return drawTableDiv(host, rows);
+      const data = rows
+        .map((r, i) => ({ ...r, __l: String(r[xKey] ?? i+1), __v: Number(r[yKey]) }))
+        .filter((d) => Number.isFinite(d.__v));
+      if (spec.sort === "y_desc" || ["ranked_bar","lollipop"].includes(spec.type))
+        data.sort((a,b) => d3.descending(a.__v, b.__v));
+      const { svg, g, W, H } = frame(host, 340, { t:14, r:72, b:30, l:120 });
+      const y = d3.scaleBand().domain(data.map((d) => d.__l)).range([0,H]).padding(.36);
+      const x = d3.scaleLinear().domain([0, d3.max(data,(d) => d.__v)||1]).nice().range([0,W]);
+      g.append("g").call(d3.axisLeft(y).tickSize(0)).selectAll("text").attr("font-size",11).attr("font-weight","500");
+      g.append("g").attr("transform",`translate(0,${H})`).call(d3.axisBottom(x).ticks(4).tickFormat(short)).selectAll("text").attr("font-size",11);
+      g.selectAll(".grid").data(x.ticks(4)).join("line")
+        .attr("x1",(d)=>x(d)).attr("x2",(d)=>x(d)).attr("y1",0).attr("y2",H)
+        .attr("stroke","var(--border)").attr("stroke-dasharray","3,3");
+      if (spec.type === "bar" || spec.type === "ranked_bar") {
+        g.selectAll("rect.bar").data(data).join("rect").attr("class","bar")
+          .attr("x",0).attr("y",(d) => y(d.__l)).attr("height",y.bandwidth()).attr("rx",4)
+          .attr("fill","var(--accent)").attr("opacity",.85).attr("width",0)
+          .on("mousemove",(ev,d) => showTip(ev,rowTip(d))).on("mouseleave",hideTip)
+          .transition().duration(500).attr("width",(d) => x(d.__v));
+      } else {
+        g.selectAll("line.stem").data(data).join("line").attr("class","stem")
+          .attr("x1",0).attr("x2",(d) => x(d.__v))
+          .attr("y1",(d) => (y(d.__l)||0)+y.bandwidth()/2).attr("y2",(d) => (y(d.__l)||0)+y.bandwidth()/2)
+          .attr("stroke","var(--border)").attr("stroke-width",1.5);
+        g.selectAll("circle.dot").data(data).join("circle").attr("class","dot")
+          .attr("cx",0).attr("cy",(d) => (y(d.__l)||0)+y.bandwidth()/2).attr("r",6)
+          .attr("fill","var(--accent)").attr("stroke","var(--surface)").attr("stroke-width",2)
+          .on("mousemove",(ev,d) => showTip(ev,rowTip(d))).on("mouseleave",hideTip)
+          .transition().duration(500).attr("cx",(d) => x(d.__v));
+      }
+      g.selectAll("text.val").data(data).join("text").attr("class","val")
+        .attr("x",(d) => x(d.__v)+6).attr("y",(d) => (y(d.__l)||0)+y.bandwidth()/2+4)
+        .attr("fill","var(--muted)").attr("font-size",10).text((d) => smartFmt(yKey,d.__v));
+    }
+
+    function drawLine(host, rows, spec) {
+      const xKey = spec.x || Object.keys(rows[0])[0];
+      const yKey = spec.y || inferNum(rows);
+      const data = rows.map((r,i) => ({ l: String(r[xKey]??i+1), v: Number(r[yKey]), r })).filter((d) => Number.isFinite(d.v));
+      const { g, W, H } = frame(host, 300, { t:14, r:24, b:44, l:52 });
+      const x = d3.scalePoint().domain(data.map((d) => d.l)).range([0,W]).padding(.4);
+      const y = d3.scaleLinear().domain([0, d3.max(data,(d) => d.v)||1]).nice().range([H,0]);
+      g.append("g").attr("transform",`translate(0,${H})`).call(d3.axisBottom(x)).selectAll("text").attr("transform","rotate(-28)").style("text-anchor","end").attr("font-size",11);
+      g.append("g").call(d3.axisLeft(y).ticks(4).tickFormat(short)).selectAll("text").attr("font-size",11);
+      if (spec.type === "area") {
+        g.append("path").datum(data)
+          .attr("fill","color-mix(in srgb,var(--accent) 12%,transparent)")
+          .attr("d", d3.area().x((d) => x(d.l)||0).y0(H).y1((d) => y(d.v)).curve(d3.curveMonotoneX));
+      }
+      g.append("path").datum(data).attr("fill","none").attr("stroke","var(--accent)").attr("stroke-width",2)
+        .attr("d", d3.line().x((d) => x(d.l)||0).y((d) => y(d.v)).curve(d3.curveMonotoneX));
+      g.selectAll("circle").data(data).join("circle")
+        .attr("cx",(d) => x(d.l)).attr("cy",(d) => y(d.v)).attr("r",4).attr("fill","var(--accent)")
+        .attr("stroke","var(--surface)").attr("stroke-width",1.5)
+        .on("mousemove",(ev,d) => showTip(ev,rowTip(d.r))).on("mouseleave",hideTip);
+    }
+
+    function drawScatter(host, rows, spec) {
+      const xKey = spec.x||inferNum(rows), yKey = spec.y||inferNum(rows,xKey), sKey = spec.size;
+      const data = rows.map((r) => ({ r, x: Number(r[xKey]), y: Number(r[yKey]), s: Number(r[sKey])||1 }))
+        .filter((d) => Number.isFinite(d.x)&&Number.isFinite(d.y));
+      const { g, W, H } = frame(host, 300, { t:14, r:24, b:40, l:52 });
+      const x = d3.scaleLinear().domain(d3.extent(data,(d) => d.x)).nice().range([0,W]);
+      const y = d3.scaleLinear().domain(d3.extent(data,(d) => d.y)).nice().range([H,0]);
+      const r = d3.scaleSqrt().domain([0, d3.max(data,(d) => d.s)||1]).range([4,16]);
+      g.append("g").attr("transform",`translate(0,${H})`).call(d3.axisBottom(x).ticks(4).tickFormat(short)).selectAll("text").attr("font-size",11);
+      g.append("g").call(d3.axisLeft(y).ticks(4).tickFormat(short)).selectAll("text").attr("font-size",11);
+      g.selectAll("circle").data(data).join("circle")
+        .attr("cx",(d) => x(d.x)).attr("cy",(d) => y(d.y))
+        .attr("r",(d) => spec.type==="bubble" ? r(d.s) : 5)
+        .attr("fill","color-mix(in srgb,var(--accent) 50%,transparent)")
+        .attr("stroke","var(--accent)").attr("stroke-width",1)
+        .on("mousemove",(ev,d) => showTip(ev,rowTip(d.r))).on("mouseleave",hideTip);
+    }
+
+    function drawHistogram(host, rows, spec) {
+      const key = spec.value||spec.x||inferNum(rows);
+      const vals = rows.map((r) => Number(r[key])).filter(Number.isFinite);
+      const { g, W, H } = frame(host, 280, { t:14, r:18, b:36, l:46 });
+      const x = d3.scaleLinear().domain(d3.extent(vals)).nice().range([0,W]);
+      const bins = d3.bin().domain(x.domain()).thresholds(12)(vals);
+      const y = d3.scaleLinear().domain([0, d3.max(bins,(d) => d.length)||1]).nice().range([H,0]);
+      g.append("g").attr("transform",`translate(0,${H})`).call(d3.axisBottom(x).ticks(5).tickFormat(short)).selectAll("text").attr("font-size",11);
+      g.append("g").call(d3.axisLeft(y).ticks(4)).selectAll("text").attr("font-size",11);
+      g.selectAll("rect").data(bins).join("rect")
+        .attr("x",(d) => x(d.x0)+1).attr("y",(d) => y(d.length))
+        .attr("width",(d) => Math.max(0,x(d.x1)-x(d.x0)-2)).attr("height",(d) => H-y(d.length))
+        .attr("rx",3).attr("fill","var(--accent)").attr("opacity",.8)
+        .on("mousemove",(ev,d) => showTip(ev,`${key}: ${fmtVal(d.x0)}–${fmtVal(d.x1)}<br>Count: ${d.length}`))
+        .on("mouseleave",hideTip);
+    }
+
+    function drawHeatmap(host, rows, spec) {
+      const { x: xKey, y: yKey, value: vKey, color: cKey } = spec;
+      const valKey = vKey||cKey;
+      if (!xKey||!yKey||!valKey) return drawTableDiv(host, rows);
+      const data = rows.map((r) => ({ x: String(r[xKey]), y: String(r[yKey]), v: Number(r[valKey]), r })).filter((d) => Number.isFinite(d.v));
+      const xs = [...new Set(data.map((d) => d.x))];
+      const ys = [...new Set(data.map((d) => d.y))];
+      const { g, W, H } = frame(host, 320, { t:14, r:24, b:50, l:80 });
+      const x = d3.scaleBand().domain(xs).range([0,W]).padding(.05);
+      const y = d3.scaleBand().domain(ys).range([0,H]).padding(.05);
+      const col = d3.scaleSequential(d3.interpolateYlGnBu).domain([0, d3.max(data,(d) => d.v)||1]);
+      g.append("g").attr("transform",`translate(0,${H})`).call(d3.axisBottom(x)).selectAll("text").attr("transform","rotate(-28)").style("text-anchor","end").attr("font-size",11);
+      g.append("g").call(d3.axisLeft(y)).selectAll("text").attr("font-size",11);
+      g.selectAll("rect").data(data).join("rect")
+        .attr("x",(d) => x(d.x)).attr("y",(d) => y(d.y))
+        .attr("width",x.bandwidth()).attr("height",y.bandwidth()).attr("rx",3)
+        .attr("fill",(d) => col(d.v))
+        .on("mousemove",(ev,d) => showTip(ev,rowTip(d.r))).on("mouseleave",hideTip);
+    }
+
+    function frame(host, minH, m) {
+      const W0 = Math.max(300, host.getBoundingClientRect().width || 640);
+      const W = W0-m.l-m.r, H = minH-m.t-m.b;
+      const svg = d3.select(host).append("svg").attr("viewBox",`0 0 ${W0} ${minH}`).attr("role","img");
+      const g = svg.append("g").attr("transform",`translate(${m.l},${m.t})`);
+      return { svg, g, W, H };
+    }
+
+    /* ── Tooltip ── */
+    function showTip(ev, html) { tip.innerHTML = html; tip.style.left = `${ev.clientX}px`; tip.style.top = `${ev.clientY}px`; tip.style.opacity = "1"; }
+    function hideTip() { tip.style.opacity = "0"; }
+    function rowTip(row) {
+      return Object.entries(row).filter(([k]) => !k.startsWith("__")).slice(0,8)
+        .map(([k,v]) => `<strong>${esc(k)}:</strong> ${esc(fmtVal(v))}`).join("<br>");
+    }
+
+    /* ── Util ── */
+    function emptyDiv(t) { const d = document.createElement("div"); d.className = "empty"; d.textContent = t; return d; }
+    function renderCode(text, language = "plaintext") {
+      const source = language === "sql" ? formatSql(text || "") : String(text || "").trim();
+      try {
+        const highlighted = hljs.highlight(source, { language, ignoreIllegals: true }).value;
+        return DOMPurify.sanitize(highlighted);
+      } catch {
+        return esc(source);
+      }
+    }
+    function formatSql(sql) {
+      return String(sql || "")
+        .replace(/\s+/g, " ")
+        .replace(/\s+(SELECT|WITH|FROM|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|QUALIFY)\b/gi, "\n$1")
+        .replace(/\s+(JOIN|LEFT JOIN|RIGHT JOIN|INNER JOIN|FULL JOIN|CROSS JOIN)\b/gi, "\n$1")
+        .replace(/\s+(AND|OR)\s+/gi, "\n  $1 ")
+        .replace(/\s*,\s*/g, ",\n  ")
+        .replace(/\(\s*/g, "(")
+        .replace(/\s*\)/g, ")")
+        .trim();
+    }
+    function phaseMessage(id, ev, defaultMsg) {
+      if (id === "schema" && state.schema?.tables?.length) {
+        const tables = state.schema.tables.map((t) => `${t.table}: ${t.sampleRows?.length || 0} sample rows`).join("; ");
+        const fields = state.schema.tables.flatMap((t) => t.columns.map((c) => c.name)).slice(0, 6).join(", ");
+        return `${state.schema.tables.length} approved BigQuery tables (${tables}). Field preview: ${fields}.`;
+      }
+      if (id === "task" && state.task) {
+        const filters = state.task.filters?.length ? ` Filters: ${state.task.filters.join("; ")}.` : "";
+        const ranking = state.task.ranking ? ` Ranking: ${state.task.ranking}.` : "";
+        return `${state.task.expectedOutput}.${filters}${ranking}`;
+      }
+      if (id === "agents") {
+        const values = Object.values(state.agents);
+        const finished = values.filter((a) => ["accepted", "rejected", "failed"].includes(a.status)).length;
+        const proposed = values.filter((a) => a.sql).length;
+        return `${proposed}/3 queries proposed, ${finished}/3 executed or reviewed. Click each agent card to inspect SQL and output.`;
+      }
+      if (id === "comparison" && state.comparison) return state.comparison.correction;
+      if (id === "result" && state.result) {
+        return `${state.result.rows.length} BigQuery rows rendered with proof checksum ${shortHash(state.result.proof.resultChecksum)}.`;
+      }
+      return ev?.message || defaultMsg;
+    }
+    function inferNum(rows, ex = "") { return Object.keys(rows[0]||{}).find((k) => k !== ex && rows.some((r) => isNum(r[k]))); }
+    function isNum(v) { return v !== null && v !== "" && Number.isFinite(Number(v)); }
+    function labelize(s) { return String(s).replaceAll("_"," ").replace(/\b\w/g,(l) => l.toUpperCase()); }
+    function short(v) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return v;
+      if (Math.abs(n) >= 1e6) return `${(n/1e6).toFixed(1)}M`;
+      if (Math.abs(n) >= 1e3) return `${(n/1e3).toFixed(1)}K`;
+      return nf.format(n);
+    }
+    function smartFmt(col, v) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return fmtVal(v);
+      if (/rate|share|ratio/i.test(col) && Math.abs(n) <= 1) return pf.format(n);
+      if (/amount|exposure|value|total/i.test(col)) return mf.format(n);
+      return nf.format(Number(n.toFixed(6)));
+    }
+    function fmtVal(v) {
+      if (v === null || v === undefined) return "";
+      const n = Number(v);
+      if (Number.isFinite(n) && String(v).trim() !== "") {
+        if (Math.abs(n) < 1 && Math.abs(n) > 0) return n.toPrecision(4);
+        return nf.format(Number(n.toFixed(6)));
+      }
+      return String(v);
+    }
+    function shortHash(v) { if (!v) return "—"; return String(v).replace("sha256:","").slice(0,12); }
+    function formatBytes(v) {
+      let b = Number(v||0);
+      for (const u of ["B","KB","MB","GB","TB"]) { if (b < 1024) return `${b.toFixed(b%1?1:0)} ${u}`; b /= 1024; }
+      return `${b.toFixed(1)} PB`;
+    }
+    function cleanError(e) {
+      const t = e?.message || String(e);
+      try {
+        const p = JSON.parse(t);
+        return friendlyError(p.detail || p.message || t);
+      } catch {
+        return friendlyError(t);
+      }
+    }
+    function friendlyError(t) {
+      if (/pricing unknown|model .*unknown|model .*not.*available/i.test(t)) {
+        return "The selected model is not available through the configured proxy. Choose gpt-5.4-mini, or update the server model list.";
+      }
+      if (/No executable agent result/i.test(t)) {
+        return "None of the agent proposals could be safely executed. Rephrase the question with fields from the approved dataset, then run again.";
+      }
+      return t;
+    }
+    function statusLabel(s) {
+      return { pending:"Waiting", running:"Working", proposed:"Proposed", accepted:"Accepted", rejected:"Flagged", failed:"Failed" }[s] || s;
+    }
+    function modeLabel(mode) {
+      return mode === "controlled" ? "Guided check" : "Live agents";
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g,(c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+    }
+    function orderedModels() {
+      const models = state.health?.allowedModels || ["gpt-5.4-mini"];
+      const preferred = state.health?.defaultModel;
+      return preferred ? [preferred, ...models.filter((m) => m !== preferred)] : models;
+    }
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window.__vtiRz);
+      window.__vtiRz = setTimeout(() => {
+        document.querySelectorAll(".viz-canvas").forEach((el) => {
+          el.replaceChildren();
+          delete el.dataset.drawKey;
+        });
+        drawVizualizations();
+      }, 150);
+    });
+
+    /* ── Boot ── */
+    await loadHealth().catch((e) => update({ error: cleanError(e) }));
+    await loadSchema().catch((e) => update({ error: cleanError(e) }));
+    renderApp();
+  </script>
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</body>
+</html>

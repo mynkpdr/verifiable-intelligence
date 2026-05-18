@@ -1,0 +1,77 @@
+{
+  "version": "verifiable-retail-spend-v1",
+  "datasetName": "Retail purchase transactions",
+  "datasetSummary": "Public e-commerce order-item data. Each row is a purchased item with sale price, order status, order date, product ID, and customer/order IDs. Product details such as category, brand, and department come from the approved products table.",
+  "plainLanguageFields": [
+    "order_items.sale_price — the amount paid for one purchased item.",
+    "order_items.status — order item state such as Complete, Shipped, Cancelled, Processing, or Returned.",
+    "order_items.created_at — when the order item was created.",
+    "order_items.order_id — the order this item belongs to.",
+    "order_items.user_id — anonymized customer identifier.",
+    "products.category — product category such as Jeans, Sweaters, or Accessories.",
+    "products.brand — product brand.",
+    "products.department — product department."
+  ],
+  "blockInformationSchema": true,
+  "sampleQuestions": [
+    "Which product categories generated the most completed-sales revenue?",
+    "What are the top 10 brands by completed-sales revenue?",
+    "Compare completed-sales revenue and item count by department.",
+    "Which order statuses have the most items and revenue?",
+    "How does completed-sales revenue trend by month?",
+    "Which product categories have the highest average sale price?"
+  ],
+  "resources": [
+    {
+      "project": "bigquery-public-data",
+      "dataset": "thelook_ecommerce",
+      "table": "order_items",
+      "resourceType": "TABLE",
+      "description": "Retail e-commerce order item table. Each row is one item in an order, with sale price, status, timestamps, product ID, order ID, and anonymized user ID.",
+      "tags": ["retail", "orders", "transactions"],
+      "sampleQuestions": [
+        "Which product categories generated the most completed-sales revenue?",
+        "Which order statuses have the most items and revenue?",
+        "How does completed-sales revenue trend by month?"
+      ],
+      "columnDescriptions": {
+        "id": "Unique order item row ID.",
+        "order_id": "Order identifier. One order can contain multiple items.",
+        "user_id": "Anonymized customer identifier.",
+        "product_id": "Product identifier that joins to products.id.",
+        "inventory_item_id": "Inventory item identifier.",
+        "status": "Order item status such as Complete, Shipped, Cancelled, Processing, or Returned.",
+        "created_at": "Timestamp when the order item was created.",
+        "shipped_at": "Timestamp when the order item shipped, if available.",
+        "delivered_at": "Timestamp when the order item was delivered, if available.",
+        "returned_at": "Timestamp when the order item was returned, if available.",
+        "sale_price": "Amount paid for this order item."
+      }
+    },
+    {
+      "project": "bigquery-public-data",
+      "dataset": "thelook_ecommerce",
+      "table": "products",
+      "resourceType": "TABLE",
+      "description": "Product dimension table with category, brand, department, product name, cost, and retail price.",
+      "tags": ["retail", "products", "catalog"],
+      "sampleQuestions": [
+        "What are the top 10 brands by completed-sales revenue?",
+        "Compare completed-sales revenue and item count by department.",
+        "Which product categories have the highest average sale price?"
+      ],
+      "columnDescriptions": {
+        "id": "Product identifier that joins to order_items.product_id.",
+        "cost": "Product cost.",
+        "category": "Product category.",
+        "name": "Product name.",
+        "brand": "Product brand.",
+        "retail_price": "Listed retail price.",
+        "department": "Product department.",
+        "sku": "Product SKU.",
+        "distribution_center_id": "Distribution center identifier."
+      }
+    }
+  ],
+  "routines": []
+}
