@@ -53,17 +53,25 @@ The `.env` file should contain server-side secrets only. Do not place keys in
 
 ## BigQuery Credentials
 
-Create a Google Cloud service account with permission to create BigQuery jobs in
-your billing project and read the approved public dataset. Download its JSON key
-from Google Cloud Console, then save it locally:
+The app reads BigQuery credentials from `.secrets/service-account.json`. This
+file must be created locally and must not be committed.
+
+1. In Google Cloud Console, select the billing project you will use for
+   BigQuery jobs.
+2. Enable the BigQuery API if it is not already enabled.
+3. Create a service account for this app.
+4. Grant it permission to run BigQuery jobs in that project, for example
+   `BigQuery Job User`.
+5. Create and download a JSON key for the service account.
+6. Save that downloaded JSON key as `.secrets/service-account.json`:
 
 ```bash
 mkdir -p .secrets
 cp .secrets/service-account.sample.json .secrets/service-account.json
 ```
 
-Replace the sample values in `.secrets/service-account.json` with the downloaded
-service-account JSON. Keep `.env` pointed at it:
+Replace the sample contents with the downloaded JSON key. Keep `.env` pointed at
+that local file:
 
 ```env
 GOOGLE_APPLICATION_CREDENTIALS=.secrets/service-account.json
